@@ -29,11 +29,46 @@
     outline: none;
     background: #000;
   }
+  .playbtn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .16);
+    border: 1px solid rgba(255, 255, 255, .45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: opacity .3s ease;
+  }
+  .playbtn::after {
+    content: "";
+    width: 0;
+    height: 0;
+    margin-left: 8px;
+    border-left: 26px solid rgba(255, 255, 255, .92);
+    border-top: 16px solid transparent;
+    border-bottom: 16px solid transparent;
+  }
+  .playbtn.hidden { opacity: 0; pointer-events: none; }
+  .tip {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 96px;
+    text-align: center;
+    color: rgba(255, 255, 255, .6);
+    font-size: 14px;
+    letter-spacing: .08em;
+  }
   .hint {
     position: fixed;
     left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom));
     text-align: center;
-    color: rgba(255,255,255,.35);
+    color: rgba(255, 255, 255, .35);
     font-size: 13px;
     letter-spacing: .12em;
     pointer-events: none;
@@ -45,18 +80,44 @@
 <body>
   <div class="stage">
     <video id="v" playsinline webkit-playsinline muted autoplay loop preload="auto" src="./tree.mp4"></video>
+    <div class="playbtn" id="playbtn"></div>
+    <div class="tip" id="tip">点击播放</div>
   </div>
   <div class="hint" id="hint">轻触屏幕 暂停 / 继续</div>
 <script>
   var v = document.getElementById('v');
+  var btn = document.getElementById('playbtn');
+  var tip = document.getElementById('tip');
   var hint = document.getElementById('hint');
-  setTimeout(function () { hint.classList.add('fade'); }, 3000);
+
+  function hideOverlay() {
+    btn.classList.add('hidden');
+    tip.style.display = 'none';
+  }
+  function showOverlay() {
+    btn.classList.remove('hidden');
+    tip.style.display = '';
+  }
+  function tryPlay() {
+    var p = v.play();
+    if (p && p.catch) { p.catch(function () { showOverlay(); }); }
+  }
+
+  v.addEventListener('loadeddata', tryPlay);
+  v.addEventListener('canplay', tryPlay);
+  v.addEventListener('playing', hideOverlay);
+  v.addEventListener('pause', showOverlay);
+
+  btn.addEventListener('click', function (e) { e.stopPropagation(); tryPlay(); });
   document.addEventListener('click', function () {
-    if (v.paused) { v.play(); } else { v.pause(); }
+    if (v.paused) { tryPlay(); }
   });
   document.addEventListener('touchstart', function () {
-    if (v.paused) { v.play(); }
+    if (v.paused) { tryPlay(); }
   }, { passive: true });
+
+  setTimeout(function () { hint.classList.add('fade'); }, 4000);
+  tryPlay();
 </script>
 </body>
 </html>
